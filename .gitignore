@@ -1,0 +1,83 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Model weights & checkpoints (too large for git)
+checkpoints/
+models/base/
+models/yuno/
+extracted_model/
+YUNO_OS_Release_Package/extracted_model/
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.gguf
+
+# Datasets (too large for git)
+datasets/raw/
+datasets/processed/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Logs & experiments
+experiments/*.json
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# HuggingFace cache
+.cache/
+
+# Environment variables / secrets
+.env
+*.env
+
+# Temporary files
+tmp/
+temp/
+scratch/
+
+# Proprietary Development & Training Source Code (Ignored for Clean Public Release)
+# config/
+datasets/
+# docs/
+# evaluation/
+# experiments/
+# inference/
+# src/
+# tests/
+# pyproject.toml
+# setup.py
+# yuno.spec
+
+# Proprietary model containers & large binary parts
+*.yuno
+*.yuno.part*
+*.db
+*.sqlite
+*.sqlite3
+
+# Local test outputs & workspace
+workspace/
+

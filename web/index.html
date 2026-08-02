@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGENT OS v1.0.0 - Premium AI Agent Operating System</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Background layers -->
+    <canvas id="bg-particles"></canvas>
+    <div class="holographic-grid"></div>
+    <div class="ambient-glow"></div>
+
+    <div class="os-container">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div class="top-left">
+                <div class="logo-container">
+                    <svg class="yuno-logo" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="45" stroke="url(#logo-grad)" stroke-width="3" fill="none" />
+                        <circle cx="50" cy="50" r="28" stroke="url(#logo-grad)" stroke-width="2" fill="none" />
+                        <circle cx="50" cy="50" r="10" fill="#00E5FF" class="glow-orb" />
+                        <defs>
+                            <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#00C8FF" />
+                                <stop offset="100%" stop-color="#7A5CFF" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="logo-text">
+                        <span class="title">AGENT OS</span>
+                        <span class="version">v1.0.0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="top-center">
+                <div class="search-box">
+                    <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/></svg>
+                    <input type="text" id="universal-search" placeholder="Search anything..." />
+                    <button class="cube-btn" title="Cognitive Workspace">
+                        <svg viewBox="0 0 24 24" style="width:16px; height:16px;"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="top-right">
+                <div class="sys-indicators">
+                    <span class="indicator wifi connected" title="WiFi Connected">
+                        <svg viewBox="0 0 24 24"><path d="M12 21l-1.4-1.4C5.4 14.4 2 10.8 2 7c0-2.8 2.2-5 5-5 1.5 0 3 .8 4 2 1-1.2 2.5-2 4-2 2.8 0 5 2.2 5 5 0 3.8-3.4 7.4-8.6 12.6L12 21z" fill="currentColor" style="display:none;"/><path d="M12 3C7.03 3 3 7.03 3 12c0 2.37.93 4.54 2.45 6.16l1.42-1.42A6.979 6.979 0 0 1 5 12c0-3.87 3.13-7 7-7s7 3.13 7 7a6.979 6.979 0 0 1-1.87 4.74l1.42 1.42C20.07 16.54 21 14.37 21 12c0-4.97-4.03-9-9-9zm0 4c-2.76 0-5 2.24-5 5 0 1.32.52 2.52 1.36 3.41l1.42-1.42A2.99 2.99 0 0 1 9 12c0-1.66 1.34-3 3-3s3 1.34 3 3c0 .64-.2 1.22-.54 1.71l1.42 1.42A4.982 4.982 0 0 0 17 12c0-2.76-2.24-5-5-5zm0 4c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="indicator bluetooth" title="Bluetooth Active">
+                        <svg viewBox="0 0 24 24"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.29L13 18.17v-3.76l1.88 1.88z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="indicator laptop-battery" title="Laptop Charging: 100%">
+                        <svg viewBox="0 0 24 24" style="width:18px; height:18px;"><rect x="2" y="5" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="20" y1="8" x2="20" y2="12" stroke="currentColor" stroke-width="2"/><rect x="4" y="7" width="12" height="6" fill="currentColor"/></svg>
+                    </span>
+                    <span class="indicator battery" title="System Status: Fully Charged">
+                        <svg viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z" fill="currentColor"/></svg>
+                    </span>
+                </div>
+                <div class="time-date-container">
+                    <div class="clock" id="topbar-clock">10:30 PM</div>
+                    <div class="date-display" id="topbar-date">Friday, 23 May 2025</div>
+                </div>
+                <div class="sys-indicators">
+                    <span class="indicator notification-bell alert-badge" title="Notifications">
+                        <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="indicator settings" title="Quick Settings">
+                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
+                    </span>
+                    <span class="indicator close" title="Exit Interface">
+                        <svg viewBox="0 0 24 24" style="width:16px; height:16px;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/></svg>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- OS MAIN CONTENT BODY -->
+        <main class="os-workspace">
+            
+            <!-- LEFT NAVIGATION SIDEBAR -->
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <button class="nav-item active" data-tab="agent" title="Agent Profile">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">AGENT</span>
+                    </button>
+                    <button class="nav-item" data-tab="tasks" title="Tasks & Jobs">
+                        <svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">TASKS</span>
+                    </button>
+                    <button class="nav-item" data-tab="containers" title="Containers & Apps">
+                        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">APPS</span>
+                    </button>
+                    <button class="nav-item" data-tab="memory" title="Memory Matrix">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">MEMORY</span>
+                    </button>
+                    <button class="nav-item" data-tab="files" title="Workspace Explorer">
+                        <svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">FILES</span>
+                    </button>
+                    <button class="nav-item" data-tab="settings" title="Settings">
+                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">SETTINGS</span>
+                    </button>
+                </nav>
+                <div class="sidebar-bottom">
+                    <button class="nav-item" id="btn-power" title="Shutdown OS">
+                        <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" fill="currentColor"/></svg>
+                        <span class="sidebar-label">SHUTDOWN</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- LEFT COLUMN (GRID PANELS) -->
+            <section class="left-panel flex-panel">
+                <!-- SYSTEM STATUS -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">⚙️</span>
+                        <h3>SYSTEM STATUS</h3>
+                    </div>
+                    <div class="gauges-row">
+                        <div class="circular-gauge">
+                            <div class="gauge-circle" id="cpu-gauge" data-percent="23">
+                                <svg viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" class="bg-circle" />
+                                    <circle cx="50" cy="50" r="40" class="progress-circle" id="cpu-circle" />
+                                </svg>
+                                <span class="gauge-text" id="cpu-value">23%</span>
+                            </div>
+                            <span class="gauge-label">CPU</span>
+                        </div>
+                        <div class="circular-gauge">
+                            <div class="gauge-circle" id="ram-gauge" data-percent="68">
+                                <svg viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" class="bg-circle" />
+                                    <circle cx="50" cy="50" r="40" class="progress-circle" id="ram-circle" />
+                                </svg>
+                                <span class="gauge-text" id="ram-value">68%</span>
+                            </div>
+                            <span class="gauge-label">RAM</span>
+                        </div>
+                        <div class="circular-gauge">
+                            <div class="gauge-circle" id="disk-gauge" data-percent="45">
+                                <svg viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" class="bg-circle" />
+                                    <circle cx="50" cy="50" r="40" class="progress-circle" id="disk-circle" />
+                                </svg>
+                                <span class="gauge-text" id="disk-value">45%</span>
+                            </div>
+                            <span class="gauge-label">DISK</span>
+                        </div>
+                        <div class="circular-gauge">
+                            <div class="gauge-circle" id="gpu-gauge" data-percent="26">
+                                <svg viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="40" class="bg-circle" />
+                                    <circle cx="50" cy="50" r="40" class="progress-circle" id="gpu-circle" />
+                                </svg>
+                                <span class="gauge-text" id="gpu-value">26%</span>
+                            </div>
+                            <span class="gauge-label">GPU</span>
+                    </div>
+                </div>
+
+                <!-- AGENT INFORMATION -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">🤖</span>
+                        <h3>AGENT INFORMATION</h3>
+                    </div>
+                    <div class="info-rows">
+                        <div class="info-row">
+                            <span class="info-label">Name</span>
+                            <span class="info-val">YunoAgent</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Version</span>
+                            <span class="info-val">1.0.0</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Model</span>
+                            <span class="info-val" id="model-name-label">Agent OS Core</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Uptime</span>
+                            <span class="info-val" id="uptime-display">03:25:45</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Status</span>
+                            <span class="info-val status-online">● Active</span>
+                        </div>
+                        <div class="terminal-link">
+                            <span class="terminal-prompt">>_</span>
+                            <span class="link-text">Terminal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MEMORY MODULE -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">💾</span>
+                        <h3>MEMORY MODULE</h3>
+                        <span class="arrow-right">>></span>
+                    </div>
+                    <div class="progress-stack">
+                        <div class="progress-item">
+                            <div class="progress-label-row">
+                                <span class="prog-name">Short Term</span>
+                                <span class="prog-val" id="st-mem-val">48%</span>
+                            </div>
+                            <div class="progress-bar"><div class="fill" id="st-mem-fill" style="width: 48%;"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label-row">
+                                <span class="prog-name">Long Term</span>
+                                <span class="prog-val" id="st-mem-val">72%</span>
+                            </div>
+                            <div class="progress-bar"><div class="fill" id="st-mem-fill" style="width: 72%;"></div></div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-label-row">
+                                <span class="prog-name">Knowledge Base</span>
+                                <span class="prog-val" id="kb-mem-val">61%</span>
+                            </div>
+                            <div class="progress-bar"><div class="fill" id="kb-mem-fill" style="width: 61%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUICK APPS -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">📱</span>
+                        <h3>QUICK APPS</h3>
+                    </div>
+                    <div class="apps-row">
+                        <button class="app-btn" id="app-browser">
+                            <div class="app-icon browser">
+                                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z" fill="currentColor"/></svg>
+                            </div>
+                            <span class="app-label">Browser</span>
+                        </button>
+                        <button class="app-btn" id="app-chat">
+                            <div class="app-icon chat">
+                                <svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 16h-4l-3 3v-3H7c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v9c0 1.1-.9 2-2 2z" fill="currentColor"/></svg>
+                            </div>
+                            <span class="app-label">AI Chat</span>
+                        </button>
+                        <button class="app-btn" id="app-code">
+                            <div class="app-icon code">
+                                <svg viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" fill="currentColor"/></svg>
+                            </div>
+                            <span class="app-label">Code Editor</span>
+                        </button>
+                        <button class="app-btn" id="app-terminal">
+                            <div class="app-icon terminal">
+                                <svg viewBox="0 0 24 24"><path d="M8 16h8v2H8v-2zm-4.4 3.6L8.2 12 3.6 4.4 5.4 3l5.5 9-5.5 9-1.8-1.4z" fill="currentColor"/></svg>
+                            </div>
+                            <span class="app-label">Terminal</span>
+                        </button>
+                        <button class="app-btn" id="app-notes">
+                            <div class="app-icon notes">
+                                <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" fill="currentColor"/></svg>
+                            </div>
+                            <span class="app-label">Notes</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CENTER COLUMN (AVATAR & DIALOGUE) -->
+            <section class="center-area">
+                <div class="center-header">
+                    <h1>YUNO OS</h1>
+                    <h2>YOUR PERSONAL AI ASSISTANT</h2>
+                    <div style="display: flex; gap: 8px; justify-content: center; margin-top: 10px;">
+                        <span class="mode-badge current" id="op-mode-display">Developer Mode</span>
+                        <span class="mode-badge" id="ultra-mode-badge">ULTRAPLINIAN</span>
+                    </div>
+                </div>
+
+                <!-- Avatar view frame -->
+                <div class="avatar-viewport">
+                    <div class="avatar-frame-ring">
+                        <img src="avatar_portrait.png" alt="Nova Agent" class="avatar-portrait">
+                        <canvas id="avatar-canvas" class="avatar-overlay-canvas"></canvas>
+                    </div>
+                    <div class="projector-base">
+                        <div class="base-ring ring-1"></div>
+                        <div class="base-ring ring-2"></div>
+                        <div class="base-ring ring-3"></div>
+                        <div class="base-beam"></div>
+                    </div>
+                </div>
+
+                <!-- Dialogue box overlay -->
+                <div class="dialogue-capsule">
+                    <p class="dialogue-text" id="assistant-speech-output">Good evening, Deepak. How can I assist you today?</p>
+                    <div class="waveform-container" id="audio-waveform">
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                </div>
+
+                <!-- Command input bar -->
+                <div class="command-input-row">
+                    <input type="text" id="command-input" placeholder="Type your command..." />
+                    <button class="input-mic-btn" id="btn-mic" title="Voice Input">
+                        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="input-send-btn" id="btn-send">
+                        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" fill="currentColor"/></svg>
+                    </button>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="center-quick-actions">
+                    <button class="action-btn" id="act-chat">Open AI Chat</button>
+                    <button class="action-btn" id="act-scan">System Scan</button>
+                    <button class="action-btn" id="act-report">Daily Report</button>
+                    <button class="action-btn" id="act-optimize">Optimize</button>
+                    <button class="action-btn" id="act-repair" style="border-color: var(--primary-violet); color: var(--primary-violet); text-shadow: 0 0 4px rgba(122, 92, 255, 0.4);">Self-Repair</button>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN (ACTIVE TASKS & LIVE FEED) -->
+            <section class="right-panel flex-panel">
+                <!-- ACTIVE TASKS -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">📋</span>
+                        <h3>ACTIVE TASKS</h3>
+                        <span class="task-expand-icon">>></span>
+                    </div>
+                    <div class="task-stack">
+                        <div class="task-item">
+                            <div class="task-label-row">
+                                <span class="task-name">System Optimization</span>
+                                <span class="task-val" id="task-opt-val">45%</span>
+                            </div>
+                            <div class="task-bar-wrapper">
+                                <div class="task-bar"><div class="fill" id="task-opt-fill" style="width: 45%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="task-item">
+                            <div class="task-label-row">
+                                <span class="task-name">File Organization</span>
+                                <span class="task-val" id="task-file-val">72%</span>
+                            </div>
+                            <div class="task-bar-wrapper">
+                                <div class="task-bar"><div class="fill" id="task-file-fill" style="width: 72%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="task-item">
+                            <div class="task-label-row">
+                                <span class="task-name">Web Research</span>
+                                <span class="task-val" id="task-web-val">30%</span>
+                            </div>
+                            <div class="task-bar-wrapper">
+                                <div class="task-bar"><div class="fill" id="task-web-fill" style="width: 30%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="task-item">
+                            <div class="task-label-row">
+                                <span class="task-name">Code Compilation</span>
+                                <span class="task-val" id="task-code-val">90%</span>
+                            </div>
+                            <div class="task-bar-wrapper">
+                                <div class="task-bar"><div class="fill" id="task-code-fill" style="width: 90%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE FEED -->
+                <div class="panel-card glass-card">
+                    <div class="panel-card-header">
+                        <span class="header-icon">📡</span>
+                        <h3>LIVE FEED</h3>
+                    </div>
+                    <div class="feed-console" id="live-feed-console">
+                        <div class="feed-row">> [22:30:15] System Boot Completed</div>
+                        <div class="feed-row">> [22:30:16] AI Core Initialized</div>
+                        <div class="feed-row">> [22:30:18] Memory Check: OK</div>
+                        <div class="feed-row">> [22:30:20] All Systems Operational</div>
+                        <div class="feed-row">> [22:30:21] NovaAgent Online</div>
+                    </div>
+                </div>
+
+                <!-- WEATHER & NEWS GRID -->
+                <div class="meta-widgets-grid">
+                    <!-- WEATHER -->
+                    <div class="panel-card glass-card weather-widget">
+                        <div class="panel-card-header">
+                            <span class="header-icon">🌤️</span>
+                            <h3>WEATHER</h3>
+                        </div>
+                        <div class="weather-body">
+                            <div class="weather-left">
+                                <svg class="weather-icon" viewBox="0 0 24 24"><path d="M6.05 8.05L7.46 9.46M19 12h2M12 3v2M12 19v2M17.95 8.05l-1.41 1.41M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.36 15.36A4 4 0 0 1 16 19.18H7a4.18 4.18 0 0 1-4.18-4.18A4.18 4.18 0 0 1 7 10.82a4.18 4.18 0 0 1 4.18-4.18 4.18 4.18 0 0 1 4.18 4.18c0 .24 0 .47-.07.71h.07a4 4 0 0 1 4 4z" fill="currentColor"/></svg>
+                                <div class="weather-temp-row">
+                                    <span class="temp">28°C</span>
+                                    <span class="desc">Partly Cloudy</span>
+                                    <span class="location">New Delhi, India</span>
+                                </div>
+                            </div>
+                            <div class="weather-right">
+                                <div class="w-meta">Humidity: 60%</div>
+                                <div class="w-meta">Wind: 12 km/h</div>
+                                <div class="w-meta">Feels Like: 30°C</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEWS FEED -->
+                    <div class="panel-card glass-card news-widget">
+                        <div class="panel-card-header">
+                            <span class="header-icon">📰</span>
+                            <h3>NEWS FEED</h3>
+                        </div>
+                        <ul class="news-list">
+                            <li>• AI Revolution: New Breakthroughs in Agent Technology</li>
+                            <li>• Quantum Computing Reaches New Milestone</li>
+                            <li>• Tech Giants Invest in Autonomous AI Systems</li>
+                            <li>• Global Tech Conference 2025 Announced</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- BOTTOM OS APP DOCK -->
+        <footer class="bottom-dock-container">
+            <div class="dock-wrapper">
+                <div class="dock">
+                    <button class="dock-item brand" title="Agent OS Logo">
+                        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" stroke="currentColor" stroke-width="6" fill="none"/><circle cx="50" cy="50" r="25" stroke="currentColor" stroke-width="4" fill="none"/></svg>
+                    </button>
+                    <button class="dock-item" title="Apps Menu">
+                        <svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="dock-item" title="Folder Explorer">
+                        <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 12H6v-9h12v9z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="dock-item" title="Terminal">
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z" fill="currentColor" style="display:none;"/><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-8 12H4v-2h8v2zm8-4h-8V8h8v4z" fill="currentColor" style="display:none;"/><path d="M8 16h8v2H8v-2zm-4.4 3.6L8.2 12 3.6 4.4 5.4 3l5.5 9-5.5 9-1.8-1.4z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="dock-item" title="IDE Studio">
+                        <svg viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="dock-item" title="Timeline Monitoring">
+                        <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="dock-item" title="Quick Settings">
+                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
+                    </button>
+                </div>
+                <div class="user-profile-widget">
+                    <img src="https://images.unsplash.com/photo-1607990283143-e81e7a2c93ab?auto=format&fit=crop&w=80&q=80" alt="Deepak profile" class="user-photo">
+                    <div class="user-info-text">
+                        <span class="user-name">Deepak</span>
+                        <span class="user-role">Administrator</span>
+                    </div>
+                    <svg viewBox="0 0 24 24" class="arrow-user"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z" fill="currentColor"/></svg>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Script assets -->
+    <script src="avatar.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
