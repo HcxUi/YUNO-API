@@ -5,8 +5,9 @@ import json
 import psutil
 import torch
 import numpy as np
+import threading
 from pathlib import Path
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 
 # Fix NumPy 2.x compatibility before importing transformers
@@ -36,7 +37,7 @@ except Exception:
 
 @app.before_request
 def verify_api_token():
-    if request.path.startswith("/api/"):
+    if request.path.startswith("/api/") or request.path.startswith("/v1/"):
         if yuno_config.security.enabled:
             token = request.headers.get("X-YUNO-Token")
             if not token:
@@ -45,7 +46,7 @@ def verify_api_token():
                     token = auth_header[7:]
             
             if token != yuno_config.security.api_token:
-                return jsonify({"error": "Unauthorized: Invalid or missing X-YUNO-Token"}), 401
+                return jsonify({"error": "Unauthorized: Invalid or missing token."}), 401
 
 # Global model and tokenizer references
 tokenizer = None
@@ -95,6 +96,30 @@ def generate_local_response(prompt_text, temp, top_p, max_tokens, rep_penalty=1.
     if raw_text.endswith("<|im_end|>"):
         raw_text = raw_text[:-10]
     return raw_text
+
+def generate_streaming_response(prompt_text, temp, top_p, max_tokens, rep_penalty=1.08):
+    from transformers import TextIteratorStreamer
+    inputs = tokenizer(prompt_text, return_tensors="pt")
+    inputs = {k: v.to(model.device) for k, v in inputs.items()}
+    streamer = TextIteratorStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
+    
+    generation_kwargs = dict(
+        **inputs,
+        streamer=streamer,
+        max_new_tokens=max_tokens,
+        do_sample=True if temp > 0.0 else False,
+        temperature=max(temp, 0.01) if temp > 0.0 else 1.0,
+        top_p=top_p,
+        repetition_penalty=rep_penalty,
+        use_cache=True,
+        eos_token_id=tokenizer.eos_token_id
+    )
+    
+    thread = threading.Thread(target=model.generate, kwargs=generation_kwargs)
+    thread.start()
+    
+    for new_text in streamer:
+        yield new_text
 
 def get_tastemaker_score(query, candidate_response):
     if not candidate_response or len(candidate_response.strip()) == 0:
@@ -461,6 +486,119 @@ def self_repair():
         "repaired": repaired,
         "message": message
     })
+
+@app.route("/v1/models", methods=["GET"])
+def list_models():
+    return jsonify({
+        "object": "list",
+        "data": [
+            {
+                "id": "yuno-v0.6.0",
+                "object": "model",
+                "created": 1677649420,
+                "owned_by": "hcxui"
+            }
+        ]
+    })
+
+@app.route("/v1/chat/completions", methods=["POST"])
+def openai_chat_completions():
+    global model, tokenizer
+    if model is None or tokenizer is None:
+        return jsonify({"error": "Model not initialized"}), 500
+        
+    data = request.json or {}
+    messages = data.get("messages", [])
+    if not messages:
+        return jsonify({"error": "messages parameter is required"}), 400
+        
+    temp = float(data.get("temperature", 0.7))
+    top_p = float(data.get("top_p", 0.9))
+    max_tokens = int(data.get("max_tokens", 512))
+    stream = bool(data.get("stream", False))
+    
+    # Format messages to ChatML
+    prompt_full = ""
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        prompt_full += f"<|im_start|>{role}\n{content}<|im_end|>\n"
+    prompt_full += "<|im_start|>assistant\n"
+    
+    if stream:
+        def sse_stream():
+            import uuid
+            import time
+            chat_id = f"chatcmpl-{uuid.uuid4()}"
+            created_time = int(time.time())
+            
+            for text_chunk in generate_streaming_response(prompt_full, temp, top_p, max_tokens):
+                chunk_data = {
+                    "id": chat_id,
+                    "object": "chat.completion.chunk",
+                    "created": created_time,
+                    "model": "yuno-v0.6.0",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"content": text_chunk},
+                            "finish_reason": None
+                        }
+                    ]
+                }
+                yield f"data: {json.dumps(chunk_data)}\n\n"
+                
+            # Yield final stop reason chunk
+            stop_chunk = {
+                "id": chat_id,
+                "object": "chat.completion.chunk",
+                "created": created_time,
+                "model": "yuno-v0.6.0",
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {},
+                        "finish_reason": "stop"
+                    }
+                ]
+            }
+            yield f"data: {json.dumps(stop_chunk)}\n\n"
+            yield "data: [DONE]\n\n"
+            
+        return Response(sse_stream(), mimetype="text/event-stream")
+        
+    else:
+        # Non-streaming path
+        raw_ans = generate_local_response(prompt_full, temp, top_p, max_tokens)
+        # Parse output safely (removing any reasoning think tags or parsing them)
+        import re
+        # Clean any <think> tags from completion output for pure assistant response
+        clean_ans = re.sub(r"<think>.*?</think>", "", raw_ans, flags=re.DOTALL).strip()
+        
+        import uuid
+        import time
+        response_data = {
+            "id": f"chatcmpl-{uuid.uuid4()}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": "yuno-v0.6.0",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": clean_ans
+                    },
+                    "finish_reason": "stop"
+                }
+            ],
+            "usage": {
+                "prompt_tokens": len(tokenizer.encode(prompt_full)),
+                "completion_tokens": len(tokenizer.encode(clean_ans)),
+                "total_tokens": len(tokenizer.encode(prompt_full)) + len(tokenizer.encode(clean_ans))
+            }
+        }
+        return jsonify(response_data)
 
 def start_server(model_ref, tokenizer_ref, port=8000):
     global model, tokenizer
