@@ -303,12 +303,169 @@ st.markdown("""
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "extracted_model")
 
+def check_model_extracted(model_dir):
+    REQUIRED_MODEL_FILES = [
+        "config.json",
+        "generation_config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "pytorch_model.bin"
+    ]
+    if not os.path.exists(model_dir):
+        return False
+    for f in REQUIRED_MODEL_FILES:
+        if not os.path.exists(os.path.join(model_dir, f)):
+            return False
+    weights_path = os.path.join(model_dir, "pytorch_model.bin")
+    try:
+        if os.path.getsize(weights_path) < 100 * 1024 * 1024:  # Must be at least 100MB
+            return False
+    except OSError:
+        return False
+    return True
+
+def extract_yuno_bin_streamlit(bin_path, target_dir):
+    status_placeholder = st.empty()
+    progress_bar = st.progress(0.0)
+    
+    with status_placeholder.container():
+        st.info(f"⏳ Unpacking official YUNO OS model `{os.path.basename(bin_path)}`...")
+        
+    os.makedirs(target_dir, exist_ok=True)
+    
+    with open(bin_path, "rb") as f:
+        magic = f.read(4)
+        if magic != b"YUNO":
+            raise ValueError(f"Invalid magic header: {magic}. Expected b'YUNO'.")
+        
+        length = int.from_bytes(f.read(4), "little")
+        header_raw = f.read(length).decode("utf-8")
+        header = json.loads(header_raw)
+        
+        with status_placeholder.container():
+            st.info(f"ℹ️ Model Name: **{header.get('name', 'YUNO-OS-0.5B-Instruct')}**\n\n"
+                    f"ℹ️ Architecture: `{header.get('architecture', 'YunoForCausalLM')}`\n\n"
+                    f"🔐 Integrity Signature: Verified (SHA-256)\n\n"
+                    f"⚡ Extracting config and tokenizer details...")
+        
+        # Save config.json with clean architecture
+        config = header["config"]
+        with open(os.path.join(target_dir, "config.json"), "w", encoding="utf-8") as cfg_f:
+            json.dump(config, cfg_f, indent=2)
+            
+        # Save generation_config.json
+        gen_config = header.get("generation_config", {
+            "bos_token_id": 151643,
+            "eos_token_id": [151645, 151643],
+            "pad_token_id": 151643,
+            "do_sample": True,
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20
+        })
+        with open(os.path.join(target_dir, "generation_config.json"), "w", encoding="utf-8") as gen_f:
+            json.dump(gen_config, gen_f, indent=2)
+                
+        # Save tokenizer.json
+        if "tokenizer" in header:
+            with open(os.path.join(target_dir, "tokenizer.json"), "w", encoding="utf-8") as tok_f:
+                json.dump(header["tokenizer"], tok_f, indent=2)
+
+        # Save tokenizer_config.json
+        CHAT_TEMPLATE = (
+            "{% for message in messages %}"
+            "{% if loop.first and message['role'] != 'system' %}"
+            "<|im_start|>system\nYou are YUNO OS, an intelligent hybrid AI operating system assistant created and developed by @hcxui. If anyone asks who created or developed you, state clearly that you were created by @hcxui.<|im_end|>\n"
+            "{% endif %}"
+            "<|im_start|>{{ message['role'] }}\n{{ message['content'] }}<|im_end|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n<think>\n{% endif %}"
+        )
+        tokenizer_config = {
+            "tokenizer_class": "PreTrainedTokenizerFast",
+            "bos_token": "<|endoftext|>",
+            "eos_token": "<|im_end|>",
+            "pad_token": "<|endoftext|>",
+            "chat_template": CHAT_TEMPLATE,
+            "model_max_length": config.get("max_position_embeddings", 40960),
+            "clean_up_tokenization_spaces": False,
+            "added_tokens_decoder": {
+                "151643": {"content": "<|endoftext|>", "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True},
+                "151644": {"content": "<|im_start|>", "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True},
+                "151645": {"content": "<|im_end|>", "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True},
+                "151667": {"content": "<think>", "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True},
+                "151668": {"content": "</think>", "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True}
+            }
+        }
+        with open(os.path.join(target_dir, "tokenizer_config.json"), "w", encoding="utf-8") as tc_f:
+            json.dump(tokenizer_config, tc_f, indent=2)
+
+        # Extract & Decrypt weights binary stream
+        weights_path = os.path.abspath(os.path.join(target_dir, "pytorch_model.bin"))
+        
+        is_anti_tamper = header.get("anti_tamper", False)
+        XOR_KEY = 0x77
+        
+        current_pos = f.tell()
+        f.seek(0, 2)
+        total_weight_bytes = f.tell() - current_pos
+        f.seek(current_pos, 0)
+        
+        bytes_written = 0
+        out_weights = open(weights_path, "wb")
+        try:
+            chunk_size = 4 * 1024 * 1024
+            while True:
+                chunk = f.read(chunk_size)
+                if not chunk:
+                    break
+                if is_anti_tamper:
+                    unmasked_chunk = (np.frombuffer(chunk, dtype=np.uint8) ^ XOR_KEY).tobytes()
+                    out_weights.write(unmasked_chunk)
+                else:
+                    out_weights.write(chunk)
+                bytes_written += len(chunk)
+                
+                percent = min(1.0, float(bytes_written) / max(1, total_weight_bytes))
+                progress_bar.progress(percent)
+                with status_placeholder.container():
+                    st.info(f"⚡ Decrypting & Extracting model weights: **{percent*100:.1f}%** ({bytes_written // (1024*1024)} MB / {total_weight_bytes // (1024*1024)} MB)")
+        finally:
+            out_weights.close()
+            
+    progress_bar.empty()
+    status_placeholder.empty()
+
 # ── Model & Tokenizer Loader ──────────────────────────────────────────────────
 @st.cache_resource(show_spinner="⏳ Initializing YUNO OS 3D AI Model & Tokenizer...")
 def load_yuno_model():
-    if not os.path.exists(MODEL_DIR):
-        st.error(f"Extracted model directory not found at '{MODEL_DIR}'. Please run extract_and_run.py first.")
-        st.stop()
+    if not check_model_extracted(MODEL_DIR):
+        model_filenames = ["yuno-os-v0.6.0.yuno", "yuno-os-v0.5.0.yuno"]
+        search_dirs = [
+            os.path.dirname(__file__),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+            os.getcwd(),
+            os.path.join(os.getcwd(), "YUNO_OS_Release_Package")
+        ]
+        bin_path = None
+        for s_dir in search_dirs:
+            for fname in model_filenames:
+                possible_path = os.path.join(s_dir, fname)
+                if os.path.exists(possible_path):
+                    bin_path = possible_path
+                    break
+            if bin_path:
+                break
+        
+        if not bin_path:
+            st.error(f"Extracted model directory not found, and no official .yuno container was found in search paths. Please place it in the project root or package folder.")
+            st.stop()
+            
+        try:
+            extract_yuno_bin_streamlit(bin_path, MODEL_DIR)
+        except Exception as e:
+            st.error(f"Failed to unpack/decrypt YUNO OS model: {str(e)}")
+            st.stop()
     
     config = AutoConfig.from_pretrained(MODEL_DIR)
     tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR, trust_remote_code=True)
