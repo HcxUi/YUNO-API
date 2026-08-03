@@ -20,7 +20,20 @@ sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 import torch
 from transformers import AutoTokenizer, AutoConfig, AutoModelForCausalLM
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "extracted_model")
+def find_extracted_model_dir():
+    candidate_dirs = [
+        os.path.join(os.path.dirname(__file__), "extracted_model"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "extracted_model")),
+        os.path.join(os.getcwd(), "extracted_model"),
+        os.path.join(os.getcwd(), "YUNO_OS_Release_Package", "extracted_model"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "extracted_model")),
+    ]
+    for d in candidate_dirs:
+        if os.path.exists(os.path.join(d, "pytorch_model.bin")):
+            return d
+    return os.path.join(os.path.dirname(__file__), "extracted_model")
+
+MODEL_DIR = find_extracted_model_dir()
 
 def parse_reasoning_and_answer(raw_text):
     """
@@ -50,14 +63,15 @@ def main():
     print("        🌌 YUNO OS - Hybrid AI Assistant (by @hcxui) 🌌")
     print("=" * 65)
     
-    if not os.path.exists(MODEL_DIR):
-        print(f"❌ Error: {MODEL_DIR} not found. Run extract_and_run.py first.")
+    model_dir = find_extracted_model_dir()
+    if not os.path.exists(os.path.join(model_dir, "pytorch_model.bin")):
+        print(f"❌ Error: Model weights not found in {model_dir}. Run extract_and_run.py first.")
         sys.exit(1)
         
-    print("🔄 Loading YUNO OS Model & Tokenizer into memory...")
+    print(f"🔄 Loading YUNO OS Model & Tokenizer from {model_dir} into memory...")
     try:
-        config = AutoConfig.from_pretrained(MODEL_DIR)
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR, trust_remote_code=True)
+        config = AutoConfig.from_pretrained(model_dir)
+        tokenizer = AutoTokenizer.from_pretrained(model_dir, trust_remote_code=True)
         
         import psutil
         if torch.cuda.is_available():

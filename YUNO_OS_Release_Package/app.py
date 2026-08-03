@@ -436,16 +436,40 @@ def extract_yuno_bin_streamlit(bin_path, target_dir):
     progress_bar.empty()
     status_placeholder.empty()
 
+def find_extracted_model_dir():
+    candidate_dirs = [
+        os.path.join(os.path.dirname(__file__), "extracted_model"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "extracted_model")),
+        os.path.join(os.getcwd(), "extracted_model"),
+        os.path.join(os.getcwd(), "YUNO_OS_Release_Package", "extracted_model"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "extracted_model")),
+        os.path.join(os.path.dirname(__file__), "models"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models")),
+    ]
+    for d in candidate_dirs:
+        if check_model_extracted(d):
+            return d
+    return None
+
 # ── Model & Tokenizer Loader ──────────────────────────────────────────────────
 @st.cache_resource(show_spinner="⏳ Initializing YUNO OS 3D AI Model & Tokenizer...")
 def load_yuno_model():
-    if not check_model_extracted(MODEL_DIR):
-        model_filenames = ["yuno-os-v0.6.0.yuno", "yuno-os-v0.5.0.yuno"]
+    model_dir = find_extracted_model_dir()
+    
+    if not model_dir:
+        model_filenames = [
+            "yuno-os-v0.6.0.yuno",
+            "yuno-os-v0.5.0.yuno",
+            "yuno-v0.6.0-single.bin",
+            "yuno.yuno"
+        ]
         search_dirs = [
             os.path.dirname(__file__),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
             os.getcwd(),
-            os.path.join(os.getcwd(), "YUNO_OS_Release_Package")
+            os.path.join(os.getcwd(), "YUNO_OS_Release_Package"),
+            os.path.join(os.getcwd(), "models"),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models")),
         ]
         bin_path = None
         for s_dir in search_dirs:
@@ -458,17 +482,110 @@ def load_yuno_model():
                 break
         
         if not bin_path:
-            st.error(f"Extracted model directory not found, and no official .yuno container was found in search paths. Please place it in the project root or package folder.")
-            st.stop()
+            part01_path = None
+            part01_dir = None
+            for s_dir in search_dirs:
+                possible_part = os.path.join(s_dir, "yuno-os-v0.6.0.yuno.part01")
+                if os.path.exists(possible_part):
+                    part01_path = possible_part
+                    part01_dir = s_dir
+                    break
             
-        try:
-            extract_yuno_bin_streamlit(bin_path, MODEL_DIR)
-        except Exception as e:
-            st.error(f"Failed to unpack/decrypt YUNO OS model: {str(e)}")
-            st.stop()
+            if part01_path:
+                parts = []
+                part_idx = 1
+                while True:
+                    possible_part = os.path.join(part01_dir, f"yuno-os-v0.6.0.yuno.part{part_idx:02d}")
+                    if os.path.exists(possible_part):
+                        parts.append(possible_part)
+                        part_idx += 1
+                    else:
+                        break
+                
+                if parts:
+                    target_bin = os.path.join(part01_dir, "yuno-os-v0.6.0.yuno")
+                    status_placeholder = st.empty()
+                    progress_bar = st.progress(0.0)
+                    with status_placeholder.container():
+                        st.info(f"🧩 Reassembling YUNO OS model container from {len(parts)} parts...")
+                    
+                    try:
+                        with open(target_bin, "wb") as out_f:
+                            for idx, part in enumerate(parts):
+                                with open(part, "rb") as in_f:
+                                    while True:
+                                        chunk = in_f.read(8 * 1024 * 1024)
+                                        if not chunk:
+                                            break
+                                        out_f.write(chunk)
+                                percent = float(idx + 1) / len(parts)
+                                progress_bar.progress(percent)
+                                with status_placeholder.container():
+                                    st.info(f"🧩 Reassembling YUNO OS model container: {idx+1}/{len(parts)} parts ({percent*100:.1f}%)")
+                        bin_path = target_bin
+                    except Exception as e:
+                        st.error(f"Failed to reassemble model chunks: {str(e)}")
+                        st.stop()
+                    finally:
+                        progress_bar.empty()
+                        status_placeholder.empty()
+        
+        target_extract_dir = os.path.join(os.path.dirname(__file__), "extracted_model")
+        if bin_path:
+            try:
+                extract_yuno_bin_streamlit(bin_path, target_extract_dir)
+                model_dir = target_extract_dir
+            except Exception as e:
+                st.error(f"Failed to unpack/decrypt YUNO OS model: {str(e)}")
+                st.stop()
+        else:
+            # Cloud Fallback (Hugging Face Hub) when no local model binary is present in repo
+            cloud_model_ids = ["Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen1.5-0.5B-Chat"]
+            cloud_loaded = False
+            
+            status_container = st.empty()
+            with status_container.container():
+                st.info("🌐 Local container not found. Initializing YUNO OS Cloud AI Engine (Hugging Face Hub Fallback)...")
+            
+            for cloud_id in cloud_model_ids:
+                try:
+                    config = AutoConfig.from_pretrained(cloud_id)
+                    tokenizer = AutoTokenizer.from_pretrained(cloud_id, trust_remote_code=True)
+                    
+                    import psutil
+                    if torch.cuda.is_available():
+                        device = "cuda"
+                        device_map = "auto"
+                        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+                    else:
+                        device = "cpu"
+                        device_map = None
+                        dtype = torch.float32
+                        physical_cores = psutil.cpu_count(logical=False) or 4
+                        torch.set_num_threads(physical_cores)
+                    
+                    model = AutoModelForCausalLM.from_pretrained(
+                        cloud_id,
+                        config=config,
+                        torch_dtype=dtype,
+                        device_map=device_map
+                    )
+                    if device_map is None:
+                        model = model.to(device)
+                    model.eval()
+                    cloud_loaded = True
+                    status_container.empty()
+                    st.toast(f"✅ YUNO OS Cloud Engine Active ({cloud_id})", icon="🌐")
+                    return tokenizer, model
+                except Exception as ex:
+                    continue
+            
+            if not cloud_loaded:
+                st.error(f"Extracted model directory not found, and no official .yuno container or parts were found in search paths. Please place it in the project root or package folder.")
+                st.stop()
     
-    config = AutoConfig.from_pretrained(MODEL_DIR)
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR, trust_remote_code=True)
+    config = AutoConfig.from_pretrained(model_dir)
+    tokenizer = AutoTokenizer.from_pretrained(model_dir, trust_remote_code=True)
     
     import psutil
     if torch.cuda.is_available():
@@ -485,7 +602,7 @@ def load_yuno_model():
         torch.set_num_threads(physical_cores)
         
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_DIR, 
+        model_dir, 
         config=config, 
         torch_dtype=dtype,
         device_map=device_map
