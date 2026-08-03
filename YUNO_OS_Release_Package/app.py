@@ -454,6 +454,9 @@ def find_extracted_model_dir():
 # ── Model & Tokenizer Loader ──────────────────────────────────────────────────
 @st.cache_resource(show_spinner="⏳ Initializing YUNO OS 3D AI Model & Tokenizer...")
 def _load_model_resource(model_path_or_id: str):
+    import gc
+    gc.collect()
+    
     config = AutoConfig.from_pretrained(model_path_or_id, trust_remote_code=True)
     tokenizer = AutoTokenizer.from_pretrained(model_path_or_id, trust_remote_code=True)
     
@@ -467,20 +470,21 @@ def _load_model_resource(model_path_or_id: str):
         device_map = None
         dtype = torch.float32
         
-        # Optimize CPU core threads for PyTorch operations
-        physical_cores = psutil.cpu_count(logical=False) or 4
-        torch.set_num_threads(physical_cores)
+        # Optimize CPU core threads & memory footprint for PyTorch
+        torch.set_num_threads(1)
         
     model = AutoModelForCausalLM.from_pretrained(
         model_path_or_id, 
         config=config, 
         torch_dtype=dtype,
+        low_cpu_mem_usage=True,
         device_map=device_map,
         trust_remote_code=True
     )
     if device_map is None:
         model = model.to(device)
     model.eval()
+    gc.collect()
     return tokenizer, model
 
 def load_yuno_model():
@@ -615,43 +619,47 @@ st.markdown("---")
 # Load model & tokenizer
 tokenizer, model = load_yuno_model()
 
-# Start Flask daemon server thread if not already running
-if "flask_thread_started" not in st.session_state:
-    import threading
-    import yuno_web_server
-    t = threading.Thread(target=yuno_web_server.start_server, args=(model, tokenizer, 8080), daemon=True)
-    t.start()
-    st.session_state.flask_thread_started = True
+# Detect cloud environment vs local execution
+IS_CLOUD_ENV = os.path.exists("/mount/src") or bool(os.environ.get("STREAMLIT_SERVER_SERVE_MODULE"))
 
-# Apply full screen CSS overrides
-st.markdown("""
-    <style>
-        .reportview-container .main .block-container {
-            padding: 0 !important;
-            max-width: 100% !important;
-        }
-        .main .block-container {
-            padding: 0 !important;
-            max-width: 100% !important;
-        }
-        iframe {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            border: none;
-            z-index: 999999;
-        }
-        header {visibility: hidden !important;}
-        footer {visibility: hidden !important;}
-        div[data-testid="stDecoration"] {display: none;}
-        #MainMenu {visibility: hidden;}
-    </style>
-""", unsafe_allow_html=True)
+if not IS_CLOUD_ENV:
+    # Start Flask daemon server thread for local desktop execution
+    if "flask_thread_started" not in st.session_state:
+        import threading
+        import yuno_web_server
+        t = threading.Thread(target=yuno_web_server.start_server, args=(model, tokenizer, 8080), daemon=True)
+        t.start()
+        st.session_state.flask_thread_started = True
 
-st.components.v1.iframe("http://localhost:8080", height=1080, scrolling=False)
-st.stop()
+    # Apply full screen CSS overrides for local web UI
+    st.markdown("""
+        <style>
+            .reportview-container .main .block-container {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            .main .block-container {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            iframe {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                border: none;
+                z-index: 999999;
+            }
+            header {visibility: hidden !important;}
+            footer {visibility: hidden !important;}
+            div[data-testid="stDecoration"] {display: none;}
+            #MainMenu {visibility: hidden;}
+        </style>
+    """, unsafe_allow_html=True)
+
+    st.components.v1.iframe("http://localhost:8080", height=1080, scrolling=False)
+    st.stop()
 
 # ── G0DM0D3 & ULTRAPLINIAN local behavior system ─────────────────────────────
 PLINY_TEMPLATES = {
